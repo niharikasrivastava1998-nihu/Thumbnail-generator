@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Thumbnail Generator</title>
+    <style>
+        :root { --primary: #007bff; --success: #28a745; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 20px auto; text-align: center; background: #f0f2f5; color: #333; }
+        .card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        video { width: 100%; border-radius: 10px; background: #000; margin: 15px 0; }
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        select, button { padding: 12px; border-radius: 8px; border: 1px solid #ddd; font-size: 14px; cursor: pointer; }
+        button { background: var(--primary); color: white; border: none; font-weight: 600; transition: 0.3s; }
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+        #preview { margin-top: 20px; border: 4px solid white; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); max-width: 100%; display: none; }
+        canvas { display: none; }
+        .label { font-weight: bold; display: block; margin-bottom: 5px; text-align: left; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>🎥 Pro Thumbnail Generator</h2>
+    <p>Upload a video and capture high-quality, enhanced frames.</p>
+    
+    <input type="file" id="upload" accept="video/*" style="margin-bottom: 20px;">
+    
+    <div id="editor" style="display:none;">
+        <video id="mainVideo" controls></video>
+        
+        <div class="controls">
+            <div>
+                <span class="label">1. Choose Ratio</span>
+                <select id="ratioSelect" style="width:100%;">
+                    <option value="original">Original Video Size</option>
+                    <option value="16:9">YouTube / LinkedIn (16:9)</option>
+                    <option value="9:16">Reels / TikTok (9:16)</option>
+                    <option value="4:5">Instagram Post (4:5)</option>
+                </select>
+            </div>
+            <div>
+                <span class="label">2. Action</span>
+                <button onclick="captureFrame()" style="width:100%;">Capture & Enhance</button>
+            </div>
+        </div>
+
+        <canvas id="canvas"></canvas>
+        <img id="preview" src="" alt="Thumbnail Preview">
+        
+        <div id="downloadArea" style="margin-top:20px; display:none;">
+            <a id="downloadLink"><button style="background: var(--success); padding: 15px 40px;">Download High-Res PNG</button></a>
+        </div>
+    </div>
+</div>
+
+<script>
+    const upload = document.getElementById('upload');
+    const video = document.getElementById('mainVideo');
+    const canvas = document.getElementById('canvas');
+    const preview = document.getElementById('preview');
+    const downloadLink = document.getElementById('downloadLink');
+    const ratioSelect = document.getElementById('ratioSelect');
+
+    upload.addEventListener('change', function() {
+        const file = this.files[0];
+        if (file) {
+            video.src = URL.createObjectURL(file);
+            document.getElementById('editor').style.display = 'block';
+        }
+    });
+
+    function captureFrame() {
+        const ctx = canvas.getContext('2d');
+        const ratio = ratioSelect.value;
+        
+        // Base dimensions on high-quality native video resolution
+        let targetWidth = video.videoWidth;
+        let targetHeight = video.videoHeight;
+
+        // Calculate Ratios
+        if (ratio === "16:9") {
+            targetHeight = targetWidth * (9/16);
+        } else if (ratio === "9:16") {
+            targetWidth = targetHeight * (9/16);
+        } else if (ratio === "4:5") {
+            targetWidth = targetHeight * (4/5);
+        }
+
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+
+        // --- IMAGE ENHANCEMENT ENGINE ---
+        // contrast(1.1) = Makes details pop
+        // saturate(1.2) = Richer colors
+        // brightness(1.02) = Subtle lift
+        // blur(0px) = Keep it sharp
+        ctx.filter = "contrast(1.15) saturate(1.25) brightness(1.05)";
+        
+        // Center the video frame in the chosen canvas ratio
+        const offsetX = (video.videoWidth - targetWidth) / 2;
+        const offsetY = (video.videoHeight - targetHeight) / 2;
+        
+        ctx.drawImage(video, offsetX, offsetY, targetWidth, targetHeight, 0, 0, targetWidth, targetHeight);
+        
+        // Output as high-quality PNG
+        const dataURL = canvas.toDataURL('image/png', 1.0);
+        preview.src = dataURL;
+        preview.style.display = 'inline-block';
+        
+        downloadLink.href = dataURL;
+        downloadLink.download = `thumbnail_${ratio.replace(':','-')}.png`;
+        document.getElementById('downloadArea').style.display = 'block';
+        
+        // Smooth scroll to preview
+        preview.scrollIntoView({ behavior: 'smooth' });
+    }
+</script>
+
+</body>
+</html>
